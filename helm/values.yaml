@@ -1,0 +1,64 @@
+replicaCount: 1
+
+image:
+  repository: ghcr.io/backstage-gen-12
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+service:
+  type: ClusterIP
+  port: 3000
+
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations: {}
+  hosts:
+    - host: backstage-gen-12.chrishouse.io
+      paths:
+        - path: /
+          pathType: Prefix
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "500m"
+    memory: "512Mi"
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+  targetCPUUtilizationPercentage: 80
+
+livenessProbe:
+  httpGet:
+    path: /health
+    port: http
+  initialDelaySeconds: 10
+  periodSeconds: 10
+
+readinessProbe:
+  httpGet:
+    path: /ready
+    port: http
+  initialDelaySeconds: 5
+  periodSeconds: 5
+
+env: []
+
+# Azure Key Vault secrets integration via CSI driver
+# Set enabled: true and configure your Key Vault details
+secrets:
+  enabled: false
+  keyVaultName: "akvnotintf1"  # Your Key Vault name
+  tenantId: "354b7ce2-bca3-4af5-b19a-e05a09b68a7b"  # Azure tenant ID
+  managedIdentityId: "3e50729e-4a1f-42ab-aebb-9f80758b8c8d"  # AKS kubelet identity
+  # Map Key Vault secrets to environment variables
+  items: []
+    # - keyVaultName: DATABASE-URL        # Secret name in Key Vault (use hyphens)
+    #   envVar: DATABASE_URL              # Environment variable name (use underscores)
+    # - keyVaultName: REDIS-URL
+    #   envVar: REDIS_URL
